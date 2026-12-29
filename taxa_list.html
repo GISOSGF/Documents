@@ -410,9 +410,9 @@
                 <div id="avesButtons" class="filter-buttons-container"></div>
             </div>
 
-            <!-- Tier 3: Insect (Insecta) Order Filters -->
+            <!-- Tier 3: Insects & Arachnids Order/Group Filters -->
             <div id="insectTier" class="insect-tier">
-                <div class="subtier-label">Filter Insects (Insecta) by Order</div>
+                <div class="subtier-label">Filter Insects &amp; Arachnids by Group</div>
                 <div id="insectButtons" class="filter-buttons-container"></div>
             </div>
 
@@ -27188,7 +27188,8 @@
 
         applyCustomCursor(CURSOR_SVG_URL, CURSOR_ROTATION_DEG, CURSOR_SIZE_PX);
 
-        // Only these kingdoms and animal classes will get filter buttons
+        // Only these kingdoms and animal classes will get top-level filter buttons
+        // (Arachnida is grouped under Insects & Arachnids)
         const allowedKingdoms = new Set([
             "animalia",
             "bacteria",
@@ -27200,14 +27201,12 @@
         const allowedClasses = new Set([
             "actinopterygii",
             "amphibia",
-            "arachnida",
             "aves",
             "bivalvia",
             "chilopoda",
             "clitellata",
             "diplopoda",
             "gastropoda",
-            "insecta",
             "malacostraca",
             "mammalia",
             "reptilia"
@@ -27217,12 +27216,10 @@
         const classCommonNames = {
             "aves": "Birds",
             "mammalia": "Mammals",
-            "insecta": "Insects",
             "amphibia": "Amphibians",
             "reptilia": "Reptiles",
             "actinopterygii": "Ray-finned Fishes",
             "gastropoda": "Snails & Slugs",
-            "arachnida": "Spiders & Mites",
             "clitellata": "Earthworms & Leeches",
             "chilopoda": "Centipedes",
             "diplopoda": "Millipedes",
@@ -27240,7 +27237,7 @@
             { label: "Landfowl (Galliformes)", value: "galliformes", orders: ["galliformes"] }
         ];
 
-        // Insecta third-tier groupings mapped by taxonomic order (lowercased)
+        // Insects & Arachnids third-tier groupings
         const majorInsectOrders = [
             "lepidoptera",
             "coleoptera",
@@ -27251,12 +27248,13 @@
             "odonata"
         ];
         const insectGroups = [
-            { label: "All Insects", value: "all", orders: [] },
+            { label: "All Insects & Arachnids", value: "all", orders: [] },
             { label: "Butterflies & Moths (Lepidoptera)", value: "lepidoptera", orders: ["lepidoptera"] },
             { label: "Beetles (Coleoptera)", value: "coleoptera", orders: ["coleoptera"] },
             { label: "True Bugs (Hemiptera)", value: "hemiptera", orders: ["hemiptera"] },
             { label: "Bees, Wasps & Ants (Hymenoptera)", value: "hymenoptera", orders: ["hymenoptera"] },
             { label: "Flies (Diptera)", value: "diptera", orders: ["diptera"] },
+            { label: "Spiders & Mites (Arachnida)", value: "arachnida", orders: [] },
             { label: "Grasshoppers & Crickets (Orthoptera)", value: "orthoptera", orders: ["orthoptera"] },
             { label: "Dragonflies & Damselflies (Odonata)", value: "odonata", orders: ["odonata"] },
             { label: "Other Insects", value: "other", orders: [] }
@@ -27284,7 +27282,8 @@
             const avesOrderCounts = {};
             const insectOrderCounts = {};
             let totalAves = 0;
-            let totalInsects = 0;
+            let totalInsectsAndArachnids = 0;
+            let totalArachnids = 0;
             let totalOtherInsects = 0;
             let totalArthropods = 0;
             let totalInsectArthropods = 0;
@@ -27294,6 +27293,7 @@
                 const kingdom = (card.getAttribute('data-kingdom') || '').trim();
                 const phylum = (card.getAttribute('data-phylum') || '').trim();
                 const className = (card.getAttribute('data-class') || '').trim();
+                const lowerClass = className.toLowerCase();
                 const orderName = (card.getAttribute('data-order') || '').trim().toLowerCase();
 
                 if (kingdom && allowedKingdoms.has(kingdom.toLowerCase())) {
@@ -27303,28 +27303,32 @@
                     kingdom &&
                     kingdom.toLowerCase() === 'animalia' &&
                     className &&
-                    allowedClasses.has(className.toLowerCase())
+                    allowedClasses.has(lowerClass)
                 ) {
                     classCounts[className] = (classCounts[className] || 0) + 1;
                 }
-                if (className.toLowerCase() === 'aves') {
+                if (lowerClass === 'aves') {
                     totalAves += 1;
                     if (orderName) {
                         avesOrderCounts[orderName] = (avesOrderCounts[orderName] || 0) + 1;
                     }
                 }
-                if (className.toLowerCase() === 'insecta') {
-                    totalInsects += 1;
-                    if (orderName) {
-                        insectOrderCounts[orderName] = (insectOrderCounts[orderName] || 0) + 1;
-                    }
-                    if (!majorInsectOrders.includes(orderName)) {
-                        totalOtherInsects += 1;
+                if (lowerClass === 'insecta' || lowerClass === 'arachnida') {
+                    totalInsectsAndArachnids += 1;
+                    if (lowerClass === 'arachnida') {
+                        totalArachnids += 1;
+                    } else {
+                        if (orderName) {
+                            insectOrderCounts[orderName] = (insectOrderCounts[orderName] || 0) + 1;
+                        }
+                        if (!majorInsectOrders.includes(orderName)) {
+                            totalOtherInsects += 1;
+                        }
                     }
                 }
                 if (phylum.toLowerCase() === 'arthropoda') {
                     totalArthropods += 1;
-                    if (className.toLowerCase() === 'insecta') {
+                    if (lowerClass === 'insecta') {
                         totalInsectArthropods += 1;
                     } else {
                         totalNonInsectArthropods += 1;
@@ -27338,9 +27342,12 @@
                 createKingdomButton(`${kgd} (${kingdomCounts[kgd]})`, kgd, false);
             });
 
-            // --- Tier 2 Buttons Setup (Animal Classes + Arthropods with counts) ---
+            // --- Tier 2 Buttons Setup (Animal Classes + Arthropods + Insects & Arachnids) ---
             if (totalArthropods > 0) {
                 createClassButton(`Arthropods (Arthropoda) (${totalArthropods})`, "__arthropoda__");
+            }
+            if (totalInsectsAndArachnids > 0) {
+                createClassButton(`Insects & Arachnids (${totalInsectsAndArachnids})`, "__insects_arachnids__");
             }
             Object.keys(classCounts).sort().forEach(cls => {
                 const lowerCls = cls.toLowerCase();
@@ -27356,10 +27363,12 @@
                 createAvesButton(`${group.label} (${grpCount})`, group.value, idx === 0);
             });
 
-            // --- Tier 3 Buttons Setup (Insect Groups with counts) ---
+            // --- Tier 3 Buttons Setup (Insects & Arachnids Groups with counts) ---
             insectGroups.forEach((group, idx) => {
-                let grpCount = totalInsects;
-                if (group.value === "other") {
+                let grpCount = totalInsectsAndArachnids;
+                if (group.value === "arachnida") {
+                    grpCount = totalArachnids;
+                } else if (group.value === "other") {
                     grpCount = totalOtherInsects;
                 } else if (group.value !== "all") {
                     grpCount = group.orders.reduce((sum, ord) => sum + (insectOrderCounts[ord] || 0), 0);
@@ -27455,7 +27464,7 @@
                     const allBirdsBtn = avesContainer.querySelector('[data-value="all"]');
                     if (allBirdsBtn) allBirdsBtn.classList.add('active');
                     avesTier.classList.add('open');
-                } else if (filterValue.toLowerCase() === 'insecta') {
+                } else if (filterValue === '__insects_arachnids__') {
                     insectContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
                     const allInsectsBtn = insectContainer.querySelector('[data-value="all"]');
                     if (allInsectsBtn) allInsectsBtn.classList.add('active');
@@ -27537,6 +27546,7 @@
                 const cardKingdom = (card.getAttribute('data-kingdom') || '').trim();
                 const cardPhylum = (card.getAttribute('data-phylum') || '').trim();
                 const cardClass = (card.getAttribute('data-class') || '').trim();
+                const lowerClass = cardClass.toLowerCase();
                 const cardOrder = (card.getAttribute('data-order') || '').trim().toLowerCase();
                 
                 const textMatch = card.textContent.toLowerCase().includes(currentSearchQuery);
@@ -27548,22 +27558,27 @@
                     if (activeClassFilter === '__arthropoda__') {
                         buttonMatch = (cardPhylum.toLowerCase() === 'arthropoda');
                         if (buttonMatch && activeArthropodGroup === "insects") {
-                            buttonMatch = (cardClass.toLowerCase() === 'insecta');
+                            buttonMatch = (lowerClass === 'insecta');
                         } else if (buttonMatch && activeArthropodGroup === "non-insects") {
-                            buttonMatch = (cardClass.toLowerCase() !== 'insecta');
+                            buttonMatch = (lowerClass !== 'insecta');
+                        }
+                    } else if (activeClassFilter === '__insects_arachnids__') {
+                        buttonMatch = (lowerClass === 'insecta' || lowerClass === 'arachnida');
+                        if (buttonMatch && activeInsectGroup !== "all") {
+                            if (activeInsectGroup === "arachnida") {
+                                buttonMatch = (lowerClass === 'arachnida');
+                            } else if (activeInsectGroup === "other") {
+                                buttonMatch = (lowerClass === 'insecta' && !majorInsectOrders.includes(cardOrder));
+                            } else {
+                                const group = insectGroups.find(g => g.value === activeInsectGroup);
+                                buttonMatch = group ? (lowerClass === 'insecta' && group.orders.includes(cardOrder)) : true;
+                            }
                         }
                     } else {
                         buttonMatch = (cardClass === activeClassFilter);
-                        if (buttonMatch && cardClass.toLowerCase() === 'aves' && activeAvesGroup !== "all") {
+                        if (buttonMatch && lowerClass === 'aves' && activeAvesGroup !== "all") {
                             const group = avesGroups.find(g => g.value === activeAvesGroup);
                             buttonMatch = group ? group.orders.includes(cardOrder) : true;
-                        } else if (buttonMatch && cardClass.toLowerCase() === 'insecta' && activeInsectGroup !== "all") {
-                            if (activeInsectGroup === "other") {
-                                buttonMatch = !majorInsectOrders.includes(cardOrder);
-                            } else {
-                                const group = insectGroups.find(g => g.value === activeInsectGroup);
-                                buttonMatch = group ? group.orders.includes(cardOrder) : true;
-                            }
                         }
                     }
                 }
