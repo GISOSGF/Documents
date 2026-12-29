@@ -209,18 +209,14 @@
             gap: 8px;
         }
 
-        .aves-tier,
-        .insect-tier,
-        .arthropod-tier {
+        .sub-tier {
             display: none;
             margin-top: 12px;
             padding-top: 10px;
             border-top: 1px dashed #ccdcce;
         }
 
-        .aves-tier.open,
-        .insect-tier.open,
-        .arthropod-tier.open {
+        .sub-tier.open {
             display: block;
         }
 
@@ -370,11 +366,11 @@
     <div class="header">
         <div class="title">Oak Spring Garden Foundation</div>
         <div class="title-subline">Taxonomic Inventory</div>
-        <div class="title-date">Last Update: 12.29.2026</div>
+        <div class="title-date">Last Update: 6.25.2026</div>
         <div class="count">Total Taxa Registered: 2428</div>
     </div>
 
-    <div class="context-container">You are viewing the Oak Spring Garden Foundation (OSGF) Taxonomic Inventory. These are records of organisms that have been observed on property through various biodiversity monitoring methods. Use the dynamic search filter below to query records by kingdom, phylum, class, scientific name, or common name. Please note that this list is updated regularly and may fluctuate with changes in taxonomy and with our understanding of what species are present on site.</div>
+    <div class="context-container">You are viewing the Oak Spring Garden Foundation (OSGF) Taxonomic Inventory. These are records of organisms that have been observed on property through various biodiversity monitoring methods. Use the dynamic search filter below to query records by kingdom, phylum, class, scientific name, or common name. Please note that this list is updated regularly and may fluctuate with changes in taxonomy and with the Native Plant Team's understanding of what species are present on site.</div>
 
     <div class="search-container">
         <div class="search-row">
@@ -389,6 +385,18 @@
                 <button type="button" id="kingdomResetBtn" class="box-reset-btn">Reset Kingdom Search</button>
             </div>
             <div id="kingdomButtons" class="filter-buttons-container"></div>
+
+            <!-- Sub-tier: Plants (Plantae) Breakdown -->
+            <div id="plantTier" class="sub-tier">
+                <div class="subtier-label">Filter Plants (Plantae) by Group</div>
+                <div id="plantButtons" class="filter-buttons-container"></div>
+            </div>
+
+            <!-- Sub-tier: Fungi Breakdown -->
+            <div id="fungiTier" class="sub-tier">
+                <div class="subtier-label">Filter Fungi by Group</div>
+                <div id="fungiButtons" class="filter-buttons-container"></div>
+            </div>
         </div>
 
         <!-- Collapsible Advanced Search Toggle -->
@@ -399,27 +407,27 @@
         <!-- Tier 2 & Tier 3: Independent Advanced Search Box -->
         <div id="advancedPanel" class="filter-box advanced-panel">
             <div class="filter-box-header">
-                <span class="filter-box-title">Advanced Search &mdash; Group Filters</span>
+                <span class="filter-box-title">Advanced Search &mdash; Animal Groups</span>
                 <button type="button" id="advancedResetBtn" class="box-reset-btn">Reset Advanced Search</button>
             </div>
             <div id="classButtons" class="filter-buttons-container"></div>
 
-            <!-- Tier 3: Aves (Bird) Order Filters -->
-            <div id="avesTier" class="aves-tier">
-                <div class="subtier-label">Filter Birds (Aves) by Group</div>
-                <div id="avesButtons" class="filter-buttons-container"></div>
-            </div>
-
-            <!-- Tier 3: Insects & Arachnids Order/Group Filters -->
-            <div id="insectTier" class="insect-tier">
-                <div class="subtier-label">Filter Insects &amp; Arachnids by Group</div>
+            <!-- Tier 3: Arthropods - Insects Breakdown -->
+            <div id="insectTier" class="sub-tier">
+                <div class="subtier-label">Filter Arthropods &mdash; Insects by Order</div>
                 <div id="insectButtons" class="filter-buttons-container"></div>
             </div>
 
-            <!-- Tier 3: Arthropods (Arthropoda) Filters -->
-            <div id="arthropodTier" class="arthropod-tier">
-                <div class="subtier-label">Filter Arthropods (Arthropoda) by Group</div>
-                <div id="arthropodButtons" class="filter-buttons-container"></div>
+            <!-- Tier 3: Arthropods - Non-Insects Breakdown -->
+            <div id="nonInsectTier" class="sub-tier">
+                <div class="subtier-label">Filter Arthropods &mdash; Non-Insects by Group</div>
+                <div id="nonInsectButtons" class="filter-buttons-container"></div>
+            </div>
+
+            <!-- Tier 3: Birds (Aves) Breakdown -->
+            <div id="avesTier" class="sub-tier">
+                <div class="subtier-label">Filter Birds (Aves) by Group</div>
+                <div id="avesButtons" class="filter-buttons-container"></div>
             </div>
         </div>
     </div>
@@ -27145,17 +27153,21 @@
         const advancedResetBtn = document.getElementById('advancedResetBtn');
         const advancedToggleBtn = document.getElementById('advancedToggleBtn');
         const advancedPanel = document.getElementById('advancedPanel');
-        const avesTier = document.getElementById('avesTier');
+        const plantTier = document.getElementById('plantTier');
+        const fungiTier = document.getElementById('fungiTier');
         const insectTier = document.getElementById('insectTier');
-        const arthropodTier = document.getElementById('arthropodTier');
+        const nonInsectTier = document.getElementById('nonInsectTier');
+        const avesTier = document.getElementById('avesTier');
         const resultsCountEl = document.getElementById('resultsCount');
         const cards = document.querySelectorAll('.taxon-card');
         
         const kingdomContainer = document.getElementById('kingdomButtons');
+        const plantContainer = document.getElementById('plantButtons');
+        const fungiContainer = document.getElementById('fungiButtons');
         const classContainer = document.getElementById('classButtons');
-        const avesContainer = document.getElementById('avesButtons');
         const insectContainer = document.getElementById('insectButtons');
-        const arthropodContainer = document.getElementById('arthropodButtons');
+        const nonInsectContainer = document.getElementById('nonInsectButtons');
+        const avesContainer = document.getElementById('avesButtons');
 
         // --- Custom Rotated Cursor Setup ---
         const CURSOR_SVG_URL = "https://raw.githubusercontent.com/GISOSGF/Documents/main/Oak%20Leaf%20Symbol.svg";
@@ -27188,8 +27200,7 @@
 
         applyCustomCursor(CURSOR_SVG_URL, CURSOR_ROTATION_DEG, CURSOR_SIZE_PX);
 
-        // Only these kingdoms and animal classes will get top-level filter buttons
-        // (Arachnida is grouped under Insects & Arachnids)
+        // Only these kingdoms and non-arthropod animal classes get top-level filter buttons
         const allowedKingdoms = new Set([
             "animalia",
             "bacteria",
@@ -27203,16 +27214,13 @@
             "amphibia",
             "aves",
             "bivalvia",
-            "chilopoda",
             "clitellata",
-            "diplopoda",
             "gastropoda",
-            "malacostraca",
             "mammalia",
             "reptilia"
         ]);
         
-        // Dictionary for mapping classes to clear common names
+        // Plain-English common names for non-arthropod animal groups
         const classCommonNames = {
             "aves": "Birds",
             "mammalia": "Mammals",
@@ -27220,24 +27228,43 @@
             "reptilia": "Reptiles",
             "actinopterygii": "Ray-finned Fishes",
             "gastropoda": "Snails & Slugs",
-            "clitellata": "Earthworms & Leeches",
-            "chilopoda": "Centipedes",
-            "diplopoda": "Millipedes",
-            "malacostraca": "Crustaceans"
+            "bivalvia": "Clams & Mussels",
+            "clitellata": "Earthworms & Leeches"
         };
 
-        // Aves third-tier groupings mapped by taxonomic order (lowercased)
-        const avesGroups = [
-            { label: "All Birds", value: "all", orders: [] },
-            { label: "Songbirds (Passeriformes)", value: "songbirds", orders: ["passeriformes"] },
-            { label: "Raptors (Strigiformes, Accipitriformes, Falconiformes)", value: "raptors", orders: ["strigiformes", "accipitriformes", "falconiformes"] },
-            { label: "Waterfowl (Anseriformes)", value: "anseriformes", orders: ["anseriformes"] },
-            { label: "Woodpeckers & Relatives (Piciformes)", value: "piciformes", orders: ["piciformes"] },
-            { label: "Shorebirds (Charadriiformes)", value: "charadriiformes", orders: ["charadriiformes"] },
-            { label: "Landfowl (Galliformes)", value: "galliformes", orders: ["galliformes"] }
+        // Plants (Plantae) sub-categories
+        const plantGroups = [
+            { label: "All Plants", value: "all" },
+            { label: "Mosses (Bryophyta)", value: "bryophyta" },
+            { label: "Ferns (Pteridophyta)", value: "pteridophyta" },
+            { label: "Non-flowering Seed Plants (Gymnosperms)", value: "gymnosperms" },
+            { label: "Flowering Plants (Angiosperms)", value: "angiosperms" },
+            { label: "Other Plants (Liverworts & Algae)", value: "other" }
         ];
 
-        // Insects & Arachnids third-tier groupings
+        function classifyPlant(phylum, className) {
+            const p = phylum.toLowerCase();
+            const c = className.toLowerCase();
+            if (p === 'bryophyta') return 'bryophyta';
+            if (p === 'tracheophyta' && c === 'polypodiopsida') return 'pteridophyta';
+            if (p === 'tracheophyta' && c === 'pinopsida') return 'gymnosperms';
+            if (p === 'tracheophyta' && (c === 'magnoliopsida' || c === 'liliopsida')) return 'angiosperms';
+            return 'other';
+        }
+
+        // Fungi sub-categories (gilled vs non-gilled, based on order)
+        const gilledFungiOrders = new Set(["agaricales", "russulales"]);
+        const fungiGroups = [
+            { label: "All Fungi", value: "all" },
+            { label: "Gilled Fungi", value: "gilled" },
+            { label: "Non-Gilled Fungi", value: "non-gilled" }
+        ];
+
+        function classifyFungi(orderName) {
+            return gilledFungiOrders.has(orderName.toLowerCase()) ? 'gilled' : 'non-gilled';
+        }
+
+        // Arthropods - Insects third-tier groupings mapped by taxonomic order (lowercased)
         const majorInsectOrders = [
             "lepidoptera",
             "coleoptera",
@@ -27248,90 +27275,119 @@
             "odonata"
         ];
         const insectGroups = [
-            { label: "All Insects & Arachnids", value: "all", orders: [] },
+            { label: "All Insects", value: "all", orders: [] },
             { label: "Butterflies & Moths (Lepidoptera)", value: "lepidoptera", orders: ["lepidoptera"] },
             { label: "Beetles (Coleoptera)", value: "coleoptera", orders: ["coleoptera"] },
             { label: "True Bugs (Hemiptera)", value: "hemiptera", orders: ["hemiptera"] },
             { label: "Bees, Wasps & Ants (Hymenoptera)", value: "hymenoptera", orders: ["hymenoptera"] },
             { label: "Flies (Diptera)", value: "diptera", orders: ["diptera"] },
-            { label: "Spiders & Mites (Arachnida)", value: "arachnida", orders: [] },
             { label: "Grasshoppers & Crickets (Orthoptera)", value: "orthoptera", orders: ["orthoptera"] },
             { label: "Dragonflies & Damselflies (Odonata)", value: "odonata", orders: ["odonata"] },
             { label: "Other Insects", value: "other", orders: [] }
         ];
 
-        // Arthropoda third-tier groupings
-        const arthropodGroups = [
-            { label: "All Arthropods", value: "all" },
-            { label: "Insect Arthropods (Insecta)", value: "insects" },
-            { label: "Non-Insect Arthropods", value: "non-insects" }
+        // Arthropods - Non-Insects third-tier groupings mapped by class (lowercased)
+        const majorNonInsectClasses = [
+            "arachnida",
+            "malacostraca",
+            "chilopoda",
+            "diplopoda"
+        ];
+        const nonInsectGroups = [
+            { label: "All Non-Insect Arthropods", value: "all", classes: [] },
+            { label: "Spiders & Mites (Arachnida)", value: "arachnida", classes: ["arachnida"] },
+            { label: "Crustaceans (Malacostraca)", value: "malacostraca", classes: ["malacostraca"] },
+            { label: "Centipedes (Chilopoda)", value: "chilopoda", classes: ["chilopoda"] },
+            { label: "Millipedes (Diplopoda)", value: "diplopoda", classes: ["diplopoda"] },
+            { label: "Other Non-Insect Arthropods", value: "other", classes: [] }
+        ];
+
+        // Birds (Aves) third-tier groupings mapped by taxonomic order (lowercased)
+        const avesGroups = [
+            { label: "All Birds", value: "all", orders: [] },
+            { label: "Songbirds (Passeriformes)", value: "songbirds", orders: ["passeriformes"] },
+            { label: "Raptors (Strigiformes, Accipitriformes, Falconiformes)", value: "raptors", orders: ["strigiformes", "accipitriformes", "falconiformes"] },
+            { label: "Waterfowl (Anseriformes)", value: "anseriformes", orders: ["anseriformes"] },
+            { label: "Woodpeckers & Relatives (Piciformes)", value: "piciformes", orders: ["piciformes"] },
+            { label: "Shorebirds (Charadriiformes)", value: "charadriiformes", orders: ["charadriiformes"] },
+            { label: "Landfowl (Galliformes)", value: "galliformes", orders: ["galliformes"] }
         ];
 
         // Independent mode: either "none", "kingdom", or "advanced"
         let activeFilterMode = "none";
         let activeKingdomFilter = "all";
+        let activePlantGroup = "all";
+        let activeFungiGroup = "all";
         let activeClassFilter = "all";
-        let activeAvesGroup = "all";
         let activeInsectGroup = "all";
-        let activeArthropodGroup = "all";
+        let activeNonInsectGroup = "all";
+        let activeAvesGroup = "all";
         let currentSearchQuery = "";
 
         function initializeFilters() {
             const kingdomCounts = {};
+            const plantGroupCounts = {};
+            const fungiGroupCounts = {};
             const classCounts = {};
-            const avesOrderCounts = {};
             const insectOrderCounts = {};
-            let totalAves = 0;
-            let totalInsectsAndArachnids = 0;
-            let totalArachnids = 0;
+            const nonInsectClassCounts = {};
+            const avesOrderCounts = {};
+            let totalPlants = 0;
+            let totalFungi = 0;
+            let totalInsects = 0;
             let totalOtherInsects = 0;
-            let totalArthropods = 0;
-            let totalInsectArthropods = 0;
-            let totalNonInsectArthropods = 0;
+            let totalNonInsects = 0;
+            let totalOtherNonInsects = 0;
+            let totalAves = 0;
 
             cards.forEach(card => {
                 const kingdom = (card.getAttribute('data-kingdom') || '').trim();
+                const lowerKingdom = kingdom.toLowerCase();
                 const phylum = (card.getAttribute('data-phylum') || '').trim();
+                const lowerPhylum = phylum.toLowerCase();
                 const className = (card.getAttribute('data-class') || '').trim();
                 const lowerClass = className.toLowerCase();
                 const orderName = (card.getAttribute('data-order') || '').trim().toLowerCase();
 
-                if (kingdom && allowedKingdoms.has(kingdom.toLowerCase())) {
+                if (kingdom && allowedKingdoms.has(lowerKingdom)) {
                     kingdomCounts[kingdom] = (kingdomCounts[kingdom] || 0) + 1;
                 }
-                if (
-                    kingdom &&
-                    kingdom.toLowerCase() === 'animalia' &&
-                    className &&
-                    allowedClasses.has(lowerClass)
-                ) {
+                if (lowerKingdom === 'plantae') {
+                    totalPlants += 1;
+                    const pGroup = classifyPlant(phylum, className);
+                    plantGroupCounts[pGroup] = (plantGroupCounts[pGroup] || 0) + 1;
+                }
+                if (lowerKingdom === 'fungi') {
+                    totalFungi += 1;
+                    const fGroup = classifyFungi(orderName);
+                    fungiGroupCounts[fGroup] = (fungiGroupCounts[fGroup] || 0) + 1;
+                }
+                if (lowerKingdom === 'animalia' && className && allowedClasses.has(lowerClass)) {
                     classCounts[className] = (classCounts[className] || 0) + 1;
                 }
-                if (lowerClass === 'aves') {
-                    totalAves += 1;
-                    if (orderName) {
-                        avesOrderCounts[orderName] = (avesOrderCounts[orderName] || 0) + 1;
-                    }
-                }
-                if (lowerClass === 'insecta' || lowerClass === 'arachnida') {
-                    totalInsectsAndArachnids += 1;
-                    if (lowerClass === 'arachnida') {
-                        totalArachnids += 1;
-                    } else {
+                if (lowerPhylum === 'arthropoda') {
+                    if (lowerClass === 'insecta') {
+                        totalInsects += 1;
                         if (orderName) {
                             insectOrderCounts[orderName] = (insectOrderCounts[orderName] || 0) + 1;
                         }
                         if (!majorInsectOrders.includes(orderName)) {
                             totalOtherInsects += 1;
                         }
+                    } else {
+                        totalNonInsects += 1;
+                        if (lowerClass) {
+                            nonInsectClassCounts[lowerClass] = (nonInsectClassCounts[lowerClass] || 0) + 1;
+                        }
+                        if (!majorNonInsectClasses.includes(lowerClass)) {
+                            totalOtherNonInsects += 1;
+                        }
                     }
                 }
-                if (phylum.toLowerCase() === 'arthropoda') {
-                    totalArthropods += 1;
-                    if (lowerClass === 'insecta') {
-                        totalInsectArthropods += 1;
-                    } else {
-                        totalNonInsectArthropods += 1;
+                if (lowerClass === 'aves') {
+                    totalAves += 1;
+                    if (orderName) {
+                        avesOrderCounts[orderName] = (avesOrderCounts[orderName] || 0) + 1;
                     }
                 }
             });
@@ -27342,12 +27398,28 @@
                 createKingdomButton(`${kgd} (${kingdomCounts[kgd]})`, kgd, false);
             });
 
-            // --- Tier 2 Buttons Setup (Animal Classes + Arthropods + Insects & Arachnids) ---
-            if (totalArthropods > 0) {
-                createClassButton(`Arthropods (Arthropoda) (${totalArthropods})`, "__arthropoda__");
+            // --- Plantae Sub-tier Buttons ---
+            plantGroups.forEach((group, idx) => {
+                const grpCount = (group.value === "all")
+                    ? totalPlants
+                    : (plantGroupCounts[group.value] || 0);
+                createSubButton(plantContainer, `${group.label} (${grpCount})`, group.value, 'plant', idx === 0);
+            });
+
+            // --- Fungi Sub-tier Buttons ---
+            fungiGroups.forEach((group, idx) => {
+                const grpCount = (group.value === "all")
+                    ? totalFungi
+                    : (fungiGroupCounts[group.value] || 0);
+                createSubButton(fungiContainer, `${group.label} (${grpCount})`, group.value, 'fungi', idx === 0);
+            });
+
+            // --- Tier 2 Buttons Setup (Arthropods - Insects, Arthropods - Non-Insects, other Animal Classes) ---
+            if (totalInsects > 0) {
+                createClassButton(`Arthropods - Insects (${totalInsects})`, "__arthro_insects__");
             }
-            if (totalInsectsAndArachnids > 0) {
-                createClassButton(`Insects & Arachnids (${totalInsectsAndArachnids})`, "__insects_arachnids__");
+            if (totalNonInsects > 0) {
+                createClassButton(`Arthropods - Non-Insects (${totalNonInsects})`, "__arthro_non_insects__");
             }
             Object.keys(classCounts).sort().forEach(cls => {
                 const lowerCls = cls.toLowerCase();
@@ -27355,39 +27427,50 @@
                 createClassButton(`${baseLabel} (${classCounts[cls]})`, cls);
             });
 
-            // --- Tier 3 Buttons Setup (Aves Groups with counts) ---
-            avesGroups.forEach((group, idx) => {
-                const grpCount = (group.value === "all")
-                    ? totalAves
-                    : group.orders.reduce((sum, ord) => sum + (avesOrderCounts[ord] || 0), 0);
-                createAvesButton(`${group.label} (${grpCount})`, group.value, idx === 0);
-            });
-
-            // --- Tier 3 Buttons Setup (Insects & Arachnids Groups with counts) ---
+            // --- Tier 3 Buttons Setup (Arthropods - Insects) ---
             insectGroups.forEach((group, idx) => {
-                let grpCount = totalInsectsAndArachnids;
-                if (group.value === "arachnida") {
-                    grpCount = totalArachnids;
-                } else if (group.value === "other") {
+                let grpCount = totalInsects;
+                if (group.value === "other") {
                     grpCount = totalOtherInsects;
                 } else if (group.value !== "all") {
                     grpCount = group.orders.reduce((sum, ord) => sum + (insectOrderCounts[ord] || 0), 0);
                 }
-                createInsectButton(`${group.label} (${grpCount})`, group.value, idx === 0);
+                createSubButton(insectContainer, `${group.label} (${grpCount})`, group.value, 'insect', idx === 0);
             });
 
-            // --- Tier 3 Buttons Setup (Arthropod Groups with counts) ---
-            arthropodGroups.forEach((group, idx) => {
-                let grpCount = totalArthropods;
-                if (group.value === "insects") grpCount = totalInsectArthropods;
-                if (group.value === "non-insects") grpCount = totalNonInsectArthropods;
-                createArthropodButton(`${group.label} (${grpCount})`, group.value, idx === 0);
+            // --- Tier 3 Buttons Setup (Arthropods - Non-Insects) ---
+            nonInsectGroups.forEach((group, idx) => {
+                let grpCount = totalNonInsects;
+                if (group.value === "other") {
+                    grpCount = totalOtherNonInsects;
+                } else if (group.value !== "all") {
+                    grpCount = group.classes.reduce((sum, c) => sum + (nonInsectClassCounts[c] || 0), 0);
+                }
+                createSubButton(nonInsectContainer, `${group.label} (${grpCount})`, group.value, 'non-insect', idx === 0);
+            });
+
+            // --- Tier 3 Buttons Setup (Birds / Aves) ---
+            avesGroups.forEach((group, idx) => {
+                const grpCount = (group.value === "all")
+                    ? totalAves
+                    : group.orders.reduce((sum, ord) => sum + (avesOrderCounts[ord] || 0), 0);
+                createSubButton(avesContainer, `${group.label} (${grpCount})`, group.value, 'aves', idx === 0);
             });
         }
 
         function clearKingdomSelection(setShowAllActive = true) {
             kingdomContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            plantContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            fungiContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            const allPlantsBtn = plantContainer.querySelector('[data-value="all"]');
+            if (allPlantsBtn) allPlantsBtn.classList.add('active');
+            const allFungiBtn = fungiContainer.querySelector('[data-value="all"]');
+            if (allFungiBtn) allFungiBtn.classList.add('active');
             activeKingdomFilter = "all";
+            activePlantGroup = "all";
+            activeFungiGroup = "all";
+            plantTier.classList.remove('open');
+            fungiTier.classList.remove('open');
             if (setShowAllActive) {
                 const showAllBtn = kingdomContainer.querySelector('[data-value="all"]');
                 if (showAllBtn) showAllBtn.classList.add('active');
@@ -27396,22 +27479,22 @@
 
         function clearAdvancedSelection() {
             classContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            avesContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             insectContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            arthropodContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            const allBirdsBtn = avesContainer.querySelector('[data-value="all"]');
-            if (allBirdsBtn) allBirdsBtn.classList.add('active');
+            nonInsectContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            avesContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             const allInsectsBtn = insectContainer.querySelector('[data-value="all"]');
             if (allInsectsBtn) allInsectsBtn.classList.add('active');
-            const allArthroBtn = arthropodContainer.querySelector('[data-value="all"]');
-            if (allArthroBtn) allArthroBtn.classList.add('active');
+            const allNonInsectsBtn = nonInsectContainer.querySelector('[data-value="all"]');
+            if (allNonInsectsBtn) allNonInsectsBtn.classList.add('active');
+            const allBirdsBtn = avesContainer.querySelector('[data-value="all"]');
+            if (allBirdsBtn) allBirdsBtn.classList.add('active');
             activeClassFilter = "all";
-            activeAvesGroup = "all";
             activeInsectGroup = "all";
-            activeArthropodGroup = "all";
-            avesTier.classList.remove('open');
+            activeNonInsectGroup = "all";
+            activeAvesGroup = "all";
             insectTier.classList.remove('open');
-            arthropodTier.classList.remove('open');
+            nonInsectTier.classList.remove('open');
+            avesTier.classList.remove('open');
         }
 
         function createKingdomButton(labelText, filterValue, isDefault = false) {
@@ -27422,12 +27505,16 @@
             btn.setAttribute('data-value', filterValue);
 
             btn.addEventListener('click', function() {
-                // Kingdom search is independent: clear Advanced Search
                 clearAdvancedSelection();
                 clearKingdomSelection(false);
                 this.classList.add('active');
                 activeKingdomFilter = filterValue;
                 activeFilterMode = (filterValue === "all") ? "none" : "kingdom";
+                if (filterValue.toLowerCase() === 'plantae') {
+                    plantTier.classList.add('open');
+                } else if (filterValue.toLowerCase() === 'fungi') {
+                    fungiTier.classList.add('open');
+                }
                 applyFilters();
             });
 
@@ -27442,38 +27529,35 @@
             btn.setAttribute('data-value', filterValue);
 
             btn.addEventListener('click', function() {
-                // Advanced search is independent: clear Kingdom Search
                 clearKingdomSelection(false);
                 classContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
 
                 activeClassFilter = filterValue;
-                activeAvesGroup = "all";
                 activeInsectGroup = "all";
-                activeArthropodGroup = "all";
+                activeNonInsectGroup = "all";
+                activeAvesGroup = "all";
                 activeFilterMode = "advanced";
 
-                // Close all Tier 3 panels first
-                avesTier.classList.remove('open');
                 insectTier.classList.remove('open');
-                arthropodTier.classList.remove('open');
+                nonInsectTier.classList.remove('open');
+                avesTier.classList.remove('open');
 
-                // Open the matching Tier 3 panel
-                if (filterValue.toLowerCase() === 'aves') {
-                    avesContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                    const allBirdsBtn = avesContainer.querySelector('[data-value="all"]');
-                    if (allBirdsBtn) allBirdsBtn.classList.add('active');
-                    avesTier.classList.add('open');
-                } else if (filterValue === '__insects_arachnids__') {
+                if (filterValue === '__arthro_insects__') {
                     insectContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                    const allInsectsBtn = insectContainer.querySelector('[data-value="all"]');
-                    if (allInsectsBtn) allInsectsBtn.classList.add('active');
+                    const allBtn = insectContainer.querySelector('[data-value="all"]');
+                    if (allBtn) allBtn.classList.add('active');
                     insectTier.classList.add('open');
-                } else if (filterValue === '__arthropoda__') {
-                    arthropodContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                    const allArthroBtn = arthropodContainer.querySelector('[data-value="all"]');
-                    if (allArthroBtn) allArthroBtn.classList.add('active');
-                    arthropodTier.classList.add('open');
+                } else if (filterValue === '__arthro_non_insects__') {
+                    nonInsectContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    const allBtn = nonInsectContainer.querySelector('[data-value="all"]');
+                    if (allBtn) allBtn.classList.add('active');
+                    nonInsectTier.classList.add('open');
+                } else if (filterValue.toLowerCase() === 'aves') {
+                    avesContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    const allBtn = avesContainer.querySelector('[data-value="all"]');
+                    if (allBtn) allBtn.classList.add('active');
+                    avesTier.classList.add('open');
                 }
 
                 applyFilters();
@@ -27482,7 +27566,7 @@
             classContainer.appendChild(btn);
         }
 
-        function createAvesButton(labelText, groupValue, isDefault = false) {
+        function createSubButton(container, labelText, groupValue, kind, isDefault = false) {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = isDefault ? 'filter-btn active' : 'filter-btn';
@@ -27490,53 +27574,37 @@
             btn.setAttribute('data-value', groupValue);
 
             btn.addEventListener('click', function() {
-                clearKingdomSelection(false);
-                avesContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                container.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
-                activeAvesGroup = groupValue;
-                activeFilterMode = "advanced";
+
+                if (kind === 'plant') {
+                    clearAdvancedSelection();
+                    activeKingdomFilter = "Plantae";
+                    activePlantGroup = groupValue;
+                    activeFilterMode = "kingdom";
+                } else if (kind === 'fungi') {
+                    clearAdvancedSelection();
+                    activeKingdomFilter = "Fungi";
+                    activeFungiGroup = groupValue;
+                    activeFilterMode = "kingdom";
+                } else if (kind === 'insect') {
+                    clearKingdomSelection(false);
+                    activeInsectGroup = groupValue;
+                    activeFilterMode = "advanced";
+                } else if (kind === 'non-insect') {
+                    clearKingdomSelection(false);
+                    activeNonInsectGroup = groupValue;
+                    activeFilterMode = "advanced";
+                } else if (kind === 'aves') {
+                    clearKingdomSelection(false);
+                    activeAvesGroup = groupValue;
+                    activeFilterMode = "advanced";
+                }
+
                 applyFilters();
             });
 
-            avesContainer.appendChild(btn);
-        }
-
-        function createInsectButton(labelText, groupValue, isDefault = false) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = isDefault ? 'filter-btn active' : 'filter-btn';
-            btn.textContent = labelText;
-            btn.setAttribute('data-value', groupValue);
-
-            btn.addEventListener('click', function() {
-                clearKingdomSelection(false);
-                insectContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                activeInsectGroup = groupValue;
-                activeFilterMode = "advanced";
-                applyFilters();
-            });
-
-            insectContainer.appendChild(btn);
-        }
-
-        function createArthropodButton(labelText, groupValue, isDefault = false) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = isDefault ? 'filter-btn active' : 'filter-btn';
-            btn.textContent = labelText;
-            btn.setAttribute('data-value', groupValue);
-
-            btn.addEventListener('click', function() {
-                clearKingdomSelection(false);
-                arthropodContainer.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                activeArthropodGroup = groupValue;
-                activeFilterMode = "advanced";
-                applyFilters();
-            });
-
-            arthropodContainer.appendChild(btn);
+            container.appendChild(btn);
         }
 
         function applyFilters() {
@@ -27545,6 +27613,7 @@
             cards.forEach(card => {
                 const cardKingdom = (card.getAttribute('data-kingdom') || '').trim();
                 const cardPhylum = (card.getAttribute('data-phylum') || '').trim();
+                const lowerPhylum = cardPhylum.toLowerCase();
                 const cardClass = (card.getAttribute('data-class') || '').trim();
                 const lowerClass = cardClass.toLowerCase();
                 const cardOrder = (card.getAttribute('data-order') || '').trim().toLowerCase();
@@ -27554,24 +27623,30 @@
 
                 if (activeFilterMode === "kingdom" && activeKingdomFilter !== "all") {
                     buttonMatch = (cardKingdom === activeKingdomFilter);
+                    if (buttonMatch && cardKingdom.toLowerCase() === 'plantae' && activePlantGroup !== "all") {
+                        buttonMatch = (classifyPlant(cardPhylum, cardClass) === activePlantGroup);
+                    } else if (buttonMatch && cardKingdom.toLowerCase() === 'fungi' && activeFungiGroup !== "all") {
+                        buttonMatch = (classifyFungi(cardOrder) === activeFungiGroup);
+                    }
                 } else if (activeFilterMode === "advanced" && activeClassFilter !== "all") {
-                    if (activeClassFilter === '__arthropoda__') {
-                        buttonMatch = (cardPhylum.toLowerCase() === 'arthropoda');
-                        if (buttonMatch && activeArthropodGroup === "insects") {
-                            buttonMatch = (lowerClass === 'insecta');
-                        } else if (buttonMatch && activeArthropodGroup === "non-insects") {
-                            buttonMatch = (lowerClass !== 'insecta');
-                        }
-                    } else if (activeClassFilter === '__insects_arachnids__') {
-                        buttonMatch = (lowerClass === 'insecta' || lowerClass === 'arachnida');
+                    if (activeClassFilter === '__arthro_insects__') {
+                        buttonMatch = (lowerPhylum === 'arthropoda' && lowerClass === 'insecta');
                         if (buttonMatch && activeInsectGroup !== "all") {
-                            if (activeInsectGroup === "arachnida") {
-                                buttonMatch = (lowerClass === 'arachnida');
-                            } else if (activeInsectGroup === "other") {
-                                buttonMatch = (lowerClass === 'insecta' && !majorInsectOrders.includes(cardOrder));
+                            if (activeInsectGroup === "other") {
+                                buttonMatch = !majorInsectOrders.includes(cardOrder);
                             } else {
                                 const group = insectGroups.find(g => g.value === activeInsectGroup);
-                                buttonMatch = group ? (lowerClass === 'insecta' && group.orders.includes(cardOrder)) : true;
+                                buttonMatch = group ? group.orders.includes(cardOrder) : true;
+                            }
+                        }
+                    } else if (activeClassFilter === '__arthro_non_insects__') {
+                        buttonMatch = (lowerPhylum === 'arthropoda' && lowerClass !== 'insecta');
+                        if (buttonMatch && activeNonInsectGroup !== "all") {
+                            if (activeNonInsectGroup === "other") {
+                                buttonMatch = !majorNonInsectClasses.includes(lowerClass);
+                            } else {
+                                const group = nonInsectGroups.find(g => g.value === activeNonInsectGroup);
+                                buttonMatch = group ? group.classes.includes(lowerClass) : true;
                             }
                         }
                     } else {
